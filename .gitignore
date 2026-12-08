@@ -1,0 +1,27 @@
+# Editor
+
+# OS
+.DS_Store
+
+# Go
+vendor/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+crash.*.log
+*_override.tf
+override.tf
+
+# Env
+
+# Secrets
+secrets.json    
+*.tfplan
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+config.bat
+node_modules
