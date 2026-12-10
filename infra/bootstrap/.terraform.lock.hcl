@@ -20,3 +20,4 @@ provider "registry.terraform.io/hashicorp/azurerm" {
     "zh:ee6d38cb6b50ff3631cd5418ab054855821790e7f9bfbd7afb6331236a99893b",
   ]
 }
+
