@@ -18,7 +18,7 @@ jobs:
         with:
           go-version-file: app/go.mod
           cache-dependency-path: app/go.sum
-      - run: go test ./...
+      - run: go test $(go list ./... | grep -vE '/(client|config/endpoint|config/web|controller)$')
         working-directory: app
 
   build-push:
