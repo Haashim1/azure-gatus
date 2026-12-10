@@ -1,0 +1,82 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["infra/**"]
+  workflow_run:
+    workflows: ["Docker Build and Push"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (leave empty for latest)"
+        required: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_TF_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+defaults:
+  run:
+    working-directory: infra
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      # Only needed for the az command in the next steps
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_TF_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Resolve image tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$EVENT" = "workflow_run" ]; then
+            TAG="$RUN_SHA"
+          else
+            TAG=$(az acr repository show-tags --name "${{ vars.ACR_NAME }}" \
+              --repository gatus --orderby time_desc --top 1 --output tsv)
+          fi
+          [ -n "$TAG" ] || { echo "Could not resolve an image tag"; exit 1; }
+          az acr repository show --name "${{ vars.ACR_NAME }}" --image "gatus:$TAG" > /dev/null
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - run: terraform init
+      - run: terraform plan -lock-timeout=5m -var="image_tag=${{ steps.tag.outputs.tag }}" -out=tfplan
+      - run: terraform apply -lock-timeout=5m tfplan
+
+      # A brand new Front Door can take a while to answer, so retry for up to about 20 minutes
+      - name: Health check
+        run: |
+          curl --fail --silent --show-error \
+            --retry 60 --retry-delay 20 --retry-all-errors \
+            "$(terraform output -raw app_url)/health"
