@@ -18,7 +18,7 @@ I built the infrastructure in Terraform from the start, with no console ClickOps
 
 ## App demo
 
-![Demo](docs/demo.gif)
+![Demo](docs/images/demo.gif)
 
 ![Live dashboard](docs/images/01-live-site.png)
 ![HTTPS padlock](docs/images/02-https-secure.png)
