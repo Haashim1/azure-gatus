@@ -2,7 +2,7 @@
 
 I containerised Gatus (a health monitoring dashboard) and deployed it on Azure Container Apps, with the infrastructure built in Terraform and shipped through GitHub Actions.
 
-> This is the Azure version of my earlier AWS project, [gatus-ecs](https://github.com/Haashim1/gatus-ecs). I built it on AWS ECS Fargate first, then migrated the same app to Azure to learn the equivalent services. The app, the Dockerfile approach and the pipeline design carry over. The platform underneath is what changed.
+This is the Azure version of my earlier AWS project, [gatus-ecs](https://github.com/Haashim1/gatus-ecs). I built it on AWS ECS Fargate first, then migrated the same app to Azure to learn the equivalent services. The app, the Dockerfile approach and the pipeline design carry over. The platform underneath is what changed.
 
 ## Project overview
 
